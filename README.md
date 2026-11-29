@@ -1,97 +1,105 @@
-# Screenmatch
+# Screenmatch API
 
-Projeto desenvolvido durante o **Programa Oracle Next Education (ONE)** em parceria com a Alura.
-
-## Sobre o projeto
-
-O **Screenmatch** é uma aplicação de linha de comando (`CommandLineRunner`) construída com Spring Boot (sem módulo web) que consome a [OMDb API](https://www.omdbapi.com/) para buscar séries, desserializar respostas JSON com Jackson e processar os dados de temporadas e episódios utilizando expressões lambda e a API de Streams do Java.
+Aplicação desenvolvida durante o programa Oracle Next Education (ONE), em parceria com a Alura. O projeto usa Spring Boot para consultar e apresentar informações de séries e episódios armazenadas em um banco PostgreSQL.
 
 ## Funcionalidades
 
-- **Consulta à OMDb API**: realiza requisições HTTP com `java.net.http.HttpClient` (`ConsumoApi`) buscando os dados gerais da série e de cada temporada.
-- **Desserialização JSON com Jackson**: converte o JSON retornado em `record`s Java (`DadosSerie`, `DadosTemporada` e `DadosEpisodio`) por meio da interface `IConverteDados` e da classe `ConverteDados` (`ObjectMapper`, `@JsonAlias`, `@JsonIgnoreProperties`).
-- **Manipulação de dados com Lambdas e Streams** (`Principal`):
-  - Listagem de temporadas e títulos de episódios (`forEach`, `flatMap`).
-  - Ranking **Top 5 episódios** mais bem avaliados, ignorando notas `"N/A"`.
-  - Conversão para a classe de domínio `Episodio`, com tratamento de nota e data de lançamento (`LocalDate`).
-  - Filtro de episódios lançados a partir de um ano informado pelo usuário, com formatação de data (`dd/MM/yyyy`).
-  - Cálculo da média de avaliações por temporada usando `Collectors.groupingBy` e `Collectors.averagingDouble`.
-  - Geração de estatísticas gerais (`DoubleSummaryStatistics` com `Collectors.summarizingDouble`): média, maior nota, menor nota e quantidade de episódios avaliados.
+- Consulta séries armazenadas, por ID, categoria, avaliação e lançamentos recentes.
+- Lista os episódios de uma série ou de uma temporada específica.
+- Persiste séries e episódios com Spring Data JPA.
+- Integração com a OMDb API e tradução de sinopses com a API do Google Gemini no fluxo de cadastro legado.
 
-## Tecnologias utilizadas
+> A aplicação principal expõe atualmente uma API somente de leitura (`GET`). O antigo menu de terminal está desativado; não há uma rota HTTP para cadastrar séries ou episódios.
 
-- **Java 21**
-- **Spring Boot 3.3.1** (`spring-boot-starter`, `spring-boot-starter-test`)
-- **Jackson Databind 2.17.1** (`jackson-databind`)
-- **Maven** (com Maven Wrapper `mvnw` / `mvnw.cmd`)
-- **OMDb API**
+## Tecnologias
 
-## Estrutura do projeto
+- Java 17
+- Spring Boot 3.1.1 e Spring Web
+- Spring Data JPA / Hibernate
+- PostgreSQL
+- Maven Wrapper
+- OMDb API e Google Gemini
 
-```text
-src/
-├── main/
-│   ├── java/br/com/alura/screenmatch/
-│   │   ├── ScreenmatchApplication.java   # Ponto de entrada Spring Boot (CommandLineRunner)
-│   │   ├── model/
-│   │   │   ├── DadosSerie.java           # Record com dados principais da série
-│   │   │   ├── DadosTemporada.java       # Record com número da temporada e lista de episódios
-│   │   │   ├── DadosEpisodio.java        # Record com dados brutos de cada episódio
-│   │   │   └── Episodio.java             # Modelo de episódio com avaliação numérica e LocalDate
-│   │   ├── principal/
-│   │   │   └── Principal.java            # Fluxo de interação no terminal e consultas com Streams
-│   │   └── service/
-│   │       ├── ConsumoApi.java           # Cliente HTTP para consumo da OMDb API
-│   │       ├── IConverteDados.java       # Contrato genérico de desserialização
-│   │       └── ConverteDados.java        # Implementação com Jackson ObjectMapper
-│   └── resources/
-│       └── application.properties        # Configurações da aplicação
-└── test/
-    └── java/br/com/alura/screenmatch/
-        └── ScreenmatchApplicationTests.java
+## Requisitos
+
+- JDK 17
+- PostgreSQL em execução
+- Chaves da OMDb e do Gemini
+
+## Configuração
+
+Crie no PostgreSQL o banco `alura_series` e configure as variáveis de ambiente usadas em `src/main/resources/application.properties`:
+
+| Variável | Padrão / obrigatória | Descrição |
+| --- | --- | --- |
+| `DB_HOST` | `localhost` | Host do PostgreSQL |
+| `DB_NAME` | `alura_series` | Nome do banco |
+| `DB_USER` | `postgres` | Usuário do banco |
+| `DB_PASSWORD` | Obrigatória | Senha do usuário do banco |
+| `OMDB_API_KEY` | Fluxo legado | Chave da [OMDb API](https://www.omdbapi.com/apikey.aspx) |
+| `GEMINI_API_KEY` | Opcional | Chave da API do Gemini para traduzir sinopses; também aceita `GOOGLE_API_KEY` |
+
+O arquivo `.env.example` contém um exemplo dessas configurações, mas não é carregado automaticamente pela aplicação. Defina as variáveis no terminal ou na configuração de execução da sua IDE. Não coloque chaves reais no repositório.
+
+**PowerShell (Windows):**
+
+```powershell
+$env:DB_PASSWORD="sua_senha"
+$env:OMDB_API_KEY="sua_chave_omdb"
+$env:GEMINI_API_KEY="sua_chave_gemini"
 ```
 
-## Pré-requisitos
+**Linux / macOS (Bash/Zsh):**
 
-- **JDK 21** instalado.
-- Uma chave de acesso da **OMDb API** (pode ser obtida gratuitamente em [omdbapi.com](https://www.omdbapi.com/apikey.aspx)).
+```bash
+export DB_PASSWORD="sua_senha"
+export OMDB_API_KEY="sua_chave_omdb"
+export GEMINI_API_KEY="sua_chave_gemini"
+```
 
-## Como configurar e executar
+## Executar
 
-1. **Configure a variável de ambiente `OMDB_API_KEY`** com a sua chave da OMDb API:
+Na raiz do projeto:
 
-   **PowerShell (Windows):**
-   ```powershell
-   $env:OMDB_API_KEY="sua_chave_aqui"
-   ```
+**Windows:**
 
-   **Linux / macOS (Bash/Zsh):**
-   ```bash
-   export OMDB_API_KEY="sua_chave_aqui"
-   ```
+```powershell
+.\mvnw.cmd spring-boot:run
+```
 
-2. **Execute a aplicação** utilizando o Maven Wrapper na raiz do projeto:
+**Linux / macOS:**
 
-   **Windows:**
-   ```powershell
-   .\mvnw.cmd spring-boot:run
-   ```
+```bash
+./mvnw spring-boot:run
+```
 
-   **Linux / macOS:**
-   ```bash
-   ./mvnw spring-boot:run
-   ```
+A API fica disponível por padrão em `http://localhost:8080`. Como os endpoints consultam os dados existentes no PostgreSQL, as respostas dependem de séries e episódios já cadastrados.
 
-3. **Interaja pelo terminal**:
-   - Digite o nome da série desejada quando solicitado (por exemplo, `Gilmore Girls` ou `Breaking Bad`).
-   - Após a exibição das temporadas e do Top 5 episódios, informe o ano a partir do qual deseja filtrar os episódios lançados.
+## Endpoints
+
+| Método | Rota | Descrição |
+| --- | --- | --- |
+| `GET` | `/series` | Lista todas as séries |
+| `GET` | `/series/top5` | Lista as cinco séries com melhor avaliação |
+| `GET` | `/series/lancamentos` | Lista até cinco séries com episódios mais recentes |
+| `GET` | `/series/{id}` | Busca uma série pelo ID |
+| `GET` | `/series/{id}/temporadas/todas` | Lista os episódios de todas as temporadas da série |
+| `GET` | `/series/{id}/temporadas/{numero}` | Lista os episódios de uma temporada |
+| `GET` | `/series/categoria/{nomeGenero}` | Filtra séries por gênero |
+
+Exemplo:
+
+```text
+GET http://localhost:8080/series
+GET http://localhost:8080/series/categoria/Drama
+```
 
 ## Testes
 
-Para rodar os testes automatizados (o menu interativo é desabilitado via `screenmatch.menu.enabled=false` em `ScreenmatchApplicationTests`):
+Com o PostgreSQL configurado e as variáveis de banco definidas, execute:
 
 ```powershell
 .\mvnw.cmd test
 ```
 
-*(No Linux/macOS, utilize `./mvnw test`.)*
+No Linux/macOS, use `./mvnw test`.
